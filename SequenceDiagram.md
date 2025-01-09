@@ -27,7 +27,6 @@ alt Payment Success
 		PG ->> Toss Payment: Send Response
 		Toss Payment ->> Payment Module: Payment Success
 		Payment Module ->> Kafka: Send Payment Result Event
-		Kafka ->> Order Module: Consume Send Payment Result Event
 else Payemnt Failure
 		Toss Payment ->> PG: Send Request
 			loop Max Retry Count: 3 
@@ -51,6 +50,7 @@ alt Payment Result Event : Success
 else Payment Result Event : Failure
     Order Module ->> Redis Cache: Rollback Redis Stock
 end
+
 
 
 ```
