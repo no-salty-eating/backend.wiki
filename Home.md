@@ -1,1 +1,1 @@
-- [SequenceDiagram](https://github.com/hanghae-project-3/backend/wiki/SequenceDiagram)
+- [SequenceDiagram](https://github.com/no-salty-eating/backend/wiki/SequenceDiagram)
