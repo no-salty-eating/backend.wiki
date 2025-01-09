@@ -1,0 +1,1 @@
+- [SequenceDiagram](https://github.com/hanghae-project-3/backend/wiki/SequenceDiagram)
