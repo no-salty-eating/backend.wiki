@@ -7,39 +7,48 @@ sequenceDiagram
 	participant Payment Module
 	participant Redis Cache
 	participant Kafka
-	participant Toss
-	
+	participant Toss Payment
+	participant PG
+
 User ->> Order Module: Initiate Order
 # Order Module ->> Redis Cache: Check Product Stock
 # Redis Cache ->> Order Module: Stock Available?
 
-alt Time Sale Product
-    Order Module ->> Kafka: Time Sale: Cache Stock Management
-    Kafka ->> Product Module: Decrease Redis Stock
-    Product Module ->> Redis Cache: Update Stock Set
-else General Product
-    Order Module ->> Product Module: Feign/WebClient Request
-    Product Module ->> Order Module: OK
-end
+Order Module ->> Kafka: Send Redis Stock Decrease Event
+Kafka ->> Product Module: Consume Redis Stock Decrease Event
+Product Module ->> Redis Cache: Update Stock Set
 
 Order Module ->> Coupon Module: Validation Coupon
 Order Module ->> Payment Module: Initiate Payment
-Payment Module ->> Toss: Send Payment Information
+Payment Module ->> Toss Payment: Send Payment Information
 
-alt Payment Success
-		Payment Module ->> Order Module: Send Payment Success Event
+alt Payment Success 
+		Toss Payment ->> PG: Send Request
+		PG ->> Toss Payment: Send Response
+		Toss Payment ->> Payment Module: Payment Success
+		Payment Module ->> Kafka: Send Payment Result Event
+		Kafka ->> Order Module: Consume Send Payment Result Event
 else Payemnt Failure
+		Toss Payment ->> PG: Send Request
 			loop Max Retry Count: 3 
-				Payment Module ->> Toss: Retry 
+				Toss Payment ->> PG: Retry 
+				alt Payment Success
+						Toss Payment ->> Payment Module: Payment Success
+						Payment Module ->> Kafka: Send Payment Result Event
+						Kafka ->> Order Module: Consume Payment Result Event
+				else Payment Failure
+						Toss Payment ->> Payment Module: Payment Failure
+						Payment Module ->> Kafka: Send Payment Result Event
+						Kafka ->> Order Module: Consume Payment Result Event
+				end
 			end
 end
-Payment Module ->> Order Module: Payment Result Event
 
-alt Payment Success Event
+alt Payment Result Event : Success
     Order Module ->> Product Module: Decrease Redis Stock
     Order Module ->> Product Module: Update Product DB Stock
     Order Module ->> Coupon Module: Update Coupon Status & Save Usage Record
-else Payment Failure Event
+else Payment Result Event : Failure
     Order Module ->> Redis Cache: Rollback Redis Stock
 end
 
